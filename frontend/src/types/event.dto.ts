@@ -1,22 +1,19 @@
-import { Numbers } from "web3";
-
-
 export type GetEventDTO = {
-    id: string;
-    _name:String,
-    _location:String,
-    _date:String,
-    _time:String,
-    tickets:String,
-    maxTickets:String,
-    price:Numbers
-
-}
+  id: string;
+  _name: string;
+  _location: string;
+  _date: string;
+  _time: string;
+  tickets: string;
+  maxTickets: string;
+  price: string;
+};
 
 export type CreateEventDTO = {
-    title:String,
-    location:String,
-    dateTime:String,
-    seats:Number,
-    price:Number
-}
+  name: string;
+  location: string;
+  date: string;
+  time: string;
+  tickets: string;
+  priceEth: string;
+};
