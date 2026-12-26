@@ -62,3 +62,45 @@ export async function getSeatsTaken(eventId: string): Promise<number[]> {
   >;
   return seats.map((seat) => Number(seat.toString()));
 }
+
+type RawOwnedTicket = {
+  tokenId: bigint | number | string;
+  eventId: bigint | number | string;
+  seat: bigint | number | string;
+  uri: string;
+};
+
+export type ChainOwnedTicket = {
+  tokenId: string;
+  eventId: string;
+  seat: string;
+  uri: string;
+};
+
+export async function ticketsOfOwner(owner: string): Promise<ChainOwnedTicket[]> {
+  const contract = getServerContract();
+  const tickets = (await contract.methods.ticketsOfOwner(owner).call()) as RawOwnedTicket[];
+  return tickets.map((ticket) => ({
+    tokenId: ticket.tokenId.toString(),
+    eventId: ticket.eventId.toString(),
+    seat: ticket.seat.toString(),
+    uri: ticket.uri,
+  }));
+}
+
+export async function getTicket(
+  tokenId: string
+): Promise<{ eventId: string; seat: string }> {
+  const contract = getServerContract();
+  const ticket = (await contract.methods.getTicket(tokenId).call()) as {
+    eventId: bigint | number | string;
+    seat: bigint | number | string;
+    0?: bigint | number | string;
+    1?: bigint | number | string;
+  };
+
+  return {
+    eventId: (ticket.eventId ?? ticket[0] ?? "").toString(),
+    seat: (ticket.seat ?? ticket[1] ?? "").toString(),
+  };
+}

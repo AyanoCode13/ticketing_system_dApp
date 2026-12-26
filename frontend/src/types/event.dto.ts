@@ -17,3 +17,15 @@ export type CreateEventDTO = {
   tickets: string;
   priceEth: string;
 };
+
+export type OwnedTicketDTO = {
+  tokenId: string;
+  eventId: string;
+  seat: string;
+  uri: string;
+  eventName: string;
+  location: string;
+  date: string;
+  time: string;
+  qrDataUrl: string;
+};
