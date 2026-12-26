@@ -1,46 +1,108 @@
 "use client";
-import { useContext } from "react";
-import { BlockchainProvider } from "./providers/blockchain.provider";
 
+import { useState } from "react";
+import { TxStatus } from "@/types/blockchain";
+import { useBlockchain } from "./providers/blockchain.provider";
+import { HARDHAT_CHAIN_ID, getErrorMessage } from "./utils/web3";
 
 export default function NavBar() {
-  const context:any = useContext(BlockchainProvider);
+  const {
+    web3,
+    contract,
+    account,
+    isOwner,
+    chainId,
+    connect,
+    switchToLocalChain,
+    connectStatus,
+    connectError,
+  } = useBlockchain();
+  const [withdrawStatus, setWithdrawStatus] = useState<TxStatus>("idle");
+  const [withdrawMessage, setWithdrawMessage] = useState("");
 
-  const withdrawFundsHandler = async ()=>{
-    const balance_prev = await context.web3.eth.getBalance(context.contract.options.address)
-    console.log(balance_prev)
-    const owner = context.contract.methods.owner().call({from:context.account});
-    const tx = await context.contract.methods.withdrawFunds().send({from:owner})
-    console.log(tx)
-    const balance_post = await context.web3.eth.getBalance(context.contract.options.address)
-    console.log(balance_post)
-  }
-  const connectHandler = async () => {
-    const accts = await (window as any).ethereum.request({
-      method: "eth_requestAccounts",
-    });
-    context.setAccount(accts[0]);
-    
+  const withdrawFundsHandler = async () => {
+    if (!web3 || !contract || !account) {
+      setWithdrawStatus("error");
+      setWithdrawMessage("Connect the owner wallet before withdrawing.");
+      return;
+    }
+
+    setWithdrawStatus("pending");
+    setWithdrawMessage("Withdrawing funds...");
+
+    try {
+      const owner = (await contract.methods.owner().call()) as string;
+      if (owner.toLowerCase() !== account.toLowerCase()) {
+        throw new Error("Only the contract owner can withdraw funds.");
+      }
+
+      await contract.methods.withdrawFunds().send({ from: account });
+      setWithdrawStatus("success");
+      setWithdrawMessage("Funds withdrawn.");
+    } catch (error) {
+      setWithdrawStatus("error");
+      setWithdrawMessage(getErrorMessage(error));
+    }
   };
+
+  const truncatedAccount = account
+    ? `${account.slice(0, 8)}...${account.slice(-4)}`
+    : "Connect";
 
   return (
     <nav className="navbar">
       <div>
-        {
-          context.account ? ( <button className="navbar-logo" >
-          Account:{" "}
-          {context.account
-            ? context.account.slice(0, 8) + "..." + context.account.slice(40, 42)
-            : "Connect"}
-        </button>) : <button className="navbar-logo" onClick={connectHandler}>
-          Account:{" "}
-          {context.account
-            ? context.account.slice(0, 8) + "..." + context.account.slice(40, 42)
-            : "Connect"}
-        </button>
-        }
+        {account ? (
+          <button className="navbar-logo" type="button">
+            Account: {truncatedAccount}
+          </button>
+        ) : (
+          <button
+            className="navbar-logo"
+            type="button"
+            onClick={() => void connect()}
+            disabled={connectStatus === "pending"}
+          >
+            {connectStatus === "pending" ? "Connecting..." : `Account: ${truncatedAccount}`}
+          </button>
+        )}
+        {connectStatus === "error" && connectError ? (
+          <p className="text-white text-center">{connectError}</p>
+        ) : null}
+        {connectStatus === "success" && account ? (
+          <p className="text-white text-center">Wallet connected.</p>
+        ) : null}
+        {account && chainId !== null && chainId !== HARDHAT_CHAIN_ID ? (
+          <div>
+            <p className="text-white text-center">
+              Switch to the local Hardhat network to continue.
+            </p>
+            <button
+              className="navbar-logo"
+              type="button"
+              onClick={() => void switchToLocalChain()}
+              disabled={connectStatus === "pending"}
+            >
+              Switch network
+            </button>
+          </div>
+        ) : null}
       </div>
-      {context.owner && context.account && context.owner.toUpperCase() === context.account.toUpperCase() && <button className="navbar-logo" onClick={withdrawFundsHandler}>Withdraw Funds</button>}
+      {isOwner ? (
+        <div>
+          <button
+            className="navbar-logo"
+            type="button"
+            onClick={() => void withdrawFundsHandler()}
+            disabled={withdrawStatus === "pending"}
+          >
+            {withdrawStatus === "pending" ? "Withdrawing..." : "Withdraw Funds"}
+          </button>
+          {withdrawMessage ? (
+            <p className="text-white text-center">{withdrawMessage}</p>
+          ) : null}
+        </div>
+      ) : null}
     </nav>
   );
 }

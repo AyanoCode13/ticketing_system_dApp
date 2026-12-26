@@ -1,22 +1,30 @@
 "use client"
-import React, { useContext } from "react";
-import { BlockchainProvider } from "../providers/blockchain.provider";
+import React from "react";
+import { useBlockchain } from "../providers/blockchain.provider";
 import { getORSbyOwner } from "../utils/server.functions";
 import TicketCard from "./ticket.card";
 
 
 
 export default function TicketsList(){
-  const context:any = useContext(BlockchainProvider)
+  const { account } = useBlockchain();
 
   const [tickets, setTickets] = React.useState([])
   React.useEffect(()=>{
    const getTickets = async ()=>{
-    const res = await getORSbyOwner(context.account)
-    setTickets(res)
+    if (!account) {
+      setTickets([])
+      return
+    }
+    try {
+      const res = await getORSbyOwner(account)
+      setTickets(res)
+    } catch {
+      setTickets([])
+    }
    }
     getTickets()
-  },[context.account])
+  },[account])
    
     return (
     <>
@@ -28,7 +36,7 @@ export default function TicketsList(){
      
           return (
             <React.Fragment key={ticket.id}>
-              {(context.account && !ticket.date_unpinned && ticket.metadata.keyvalues.owner.toUpperCase() === context.account.toUpperCase() ) && <TicketCard ticket={ticket}/>}
+              {(account && !ticket.date_unpinned && ticket.metadata.keyvalues.owner.toUpperCase() === account.toUpperCase() ) && <TicketCard ticket={ticket}/>}
             </React.Fragment>
             
             

@@ -8,7 +8,7 @@ const pinata = new pinataSDK({
     pinataSecretApiKey:"2ec3ee6eab733d22ae3a55c9a28e070ecfa7e1f34be63800b4744f53170fbc3f",
 });
 
-export const createQR = async ({event, seat, owner, path, url}:{event:GetEventDTO, seat:Number, owner:String, path:PathLike, url:String})=>{
+export const createQR = async ({event, seat, owner, path, url}:{event:GetEventDTO, seat:number, owner:string, path:PathLike, url:string})=>{
     QRCode.toFile(
         path,
         url,
@@ -47,7 +47,7 @@ export const createQR = async ({event, seat, owner, path, url}:{event:GetEventDT
 }
 
 
-export const getORSbyOwner = async ({owner}:{owner:String})=>{
+export const getORSbyOwner = async (owner: string)=>{
   const {rows} = await pinata.pinList(
     {
      keyvalues: {

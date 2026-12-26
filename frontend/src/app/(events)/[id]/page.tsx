@@ -1,25 +1,29 @@
-import { getContract, getWeb3 } from "@/app/utils/web3";
-import abi from "../../../artifacts/contracts/NFTicket.sol/NFTicket.json";
-import { GetEventDTO } from "@/types/event.dto";
 import BuyTicketButton from "./buyTicketButton";
 import BackToEventsButton from "./backToEventsButton";
+import { getSeatsTaken, viewEvent } from "@/app/utils/nfticket.server";
+import { GetEventDTO } from "@/types/event.dto";
+
+export const dynamic = "force-dynamic";
 
 export default async function EventPage({
   params,
 }: {
   params: { id: string };
 }) {
-  const web3 = getWeb3({ provider: process.env.NEXT_PUBLIC_CONTRACT_SERVER! });
-  const contract = getContract({
-    web3: web3,
-    abi: abi.abi,
-    address: process.env.NEXT_PUBLIC_CONTRACT_ADDRESS!,
-  });
+  let event: GetEventDTO;
+  let seatsTaken: number[] = [];
 
-  const event: GetEventDTO = await contract.methods.viewEvent(params.id).call();
-
-  const res: String[] = await contract.methods.getSeatsTaken(params.id).call();
-  const seatsTaken = res.map((seat: String) => Number(seat));
+  try {
+    event = await viewEvent(params.id);
+    seatsTaken = await getSeatsTaken(params.id);
+  } catch {
+    return (
+      <main className="flex flex-col justify-center items-center p-24">
+        <BackToEventsButton />
+        <p className="text-white text-2xl">Event not found.</p>
+      </main>
+    );
+  }
 
   return (
     <main className="flex flex-col justify-center items-center">
@@ -31,10 +35,7 @@ export default async function EventPage({
       </div>
 
       <div className=" grid grid-cols-10 gap-3">
-        {Array.from(
-          { length: Number(event.maxTickets.toString()) },
-          (_, i) => i
-        ).map((seat) => {
+        {Array.from({ length: Number(event.maxTickets) }, (_, i) => i).map((seat) => {
           return (
             <BuyTicketButton
               key={seat}
