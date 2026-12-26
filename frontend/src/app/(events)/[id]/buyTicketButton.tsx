@@ -1,6 +1,6 @@
 "use client";
 
-import { createQR } from "@/app/utils/server.functions";
+import { prepareTicketMetadata } from "@/app/utils/server.functions";
 import { getErrorMessage } from "@/app/utils/web3";
 import { useBlockchain } from "@/app/providers/blockchain.provider";
 import { TxStatus } from "@/types/blockchain";
@@ -42,14 +42,11 @@ export default function BuyTicketButton({
     try {
       let metadataUri = "";
       try {
-        const { IpfsHash } = await createQR({
+        metadataUri = await prepareTicketMetadata({
           event,
           seat,
           owner: account,
-          path: "./public/" + event._name + eventId + "E" + seat + ".png",
-          url: "https://localhost:3000",
         });
-        metadataUri = `${eventId}${seat}${IpfsHash}`;
       } catch {
         metadataUri = "";
       }
